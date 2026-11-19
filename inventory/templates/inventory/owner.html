@@ -1,10 +1,120 @@
 {% extends "base.html" %}
 
+{% load i18n %}
+
 {% block title %}Inventory of {{owner.fullname}}{% endblock %}
+
+
+{% partialdef table-row %}
+<td>
+  <a href="{% url 'item-page' owner.id group.id item.id %}">
+    {{item}}
+  </a>
+</td>
+<td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
+<td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
+<td>{{item.quantity}}</td>
+<td>
+  {% for tag in item.tags.all %}
+  <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
+  {% endfor %}
+</td>
+<td>
+  <button
+    class="btn btn-primary btn-sm"
+    hx-get="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-target="closest tr"
+  >
+    <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+  </button>
+</td>
+{% endpartialdef %}
+
+
+{% partialdef table-row-edit %}
+<td>
+  <a href="{% url 'item-page' owner.id group.id item.id %}">
+    {{item}}
+  </a>
+</td>
+<td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
+<td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
+<td>{{item.quantity}}</td>
+<td>
+  <form>
+  {% for tag in active_tags %}
+    <label
+      class="form-check-label btn btn-{{tag.type}} m-1 btn-sm tag-selector"
+      type=button
+      for="tag-{{item.id}}-{{tag.id}}"
+    >
+      <input
+        class="form-check-input"
+        type="checkbox"
+        name="tag"
+        value="{{tag.id}}"
+        id="tag-{{item.id}}-{{tag.id}}"
+        {% if tag.id in selected_tags %}checked{% endif %}
+      >
+      {{tag}}
+    </label>
+  {% endfor %}
+  </form>
+</td>
+<td>
+  <button
+    class="btn btn-success btn-sm"
+    hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-target="closest tr"
+    hx-include="previous form"
+  >
+    <i class="bi bi-check-circle-fill" title="{% translate Cancel %}"></i>
+  </button>
+  <button
+    class="btn btn-danger btn-sm"
+    hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-target="closest tr"
+  >
+    <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
+  </button>
+</td>
+{% endpartialdef %}
+
+
+{% partialdef inventory-tables %}
+  {% for group in groups %}
+    {% if group.inventoryitem_set.count > 0 %}
+    <div class="table-responsive mb-5">
+      <h2>
+        <span class="badge text-bg-secondary">{{group}}</span>
+      </h2>
+      <table class="table table-bordered caption-top">
+        <thead>
+          <tr>
+            <th>name</th>
+            <th class="d-none d-md-table-cell">inventory_number</th>
+            <th class="d-none d-md-table-cell">serial_number</th>
+            <th>quantity</th>
+            <th>tags</th>
+            <th style="width: 1px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in group.inventoryitem_set.all %}
+          <tr>
+            {% partial table-row %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  {% endfor %}
+{% endpartialdef %}
 
 {% block content %}
 {% include "partials/_search.html" %}
 <section id="table-results">
-  {% include "partials/_owner-table-results.html" %}
+  {% partial inventory-tables %}
 </section>
 {% endblock %}

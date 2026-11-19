@@ -34,6 +34,11 @@ urlpatterns = [
         name="owner-page"
     ),
     path(
+        f"{rp['owner']}/item/<int:owner_id>/<int:group_id>/<int:item_id>/",
+        v.edit_table_item,
+        name="edit-table-item"
+    ),
+    path(
         f"{rp['owner']}/<int:owner_id>/<int:group_id>/<int:item_id>/",
         v.item_page,
         name="item-page"
