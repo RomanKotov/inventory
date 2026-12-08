@@ -28,6 +28,7 @@ You can launch commands from this section with `poetry run ./manage.py {command}
 - `migrate` - update database to the newest version.
 - `shell` - launch Python shell with context of the application. You can use all your code and installed dependencies here.
 - `seed` - generate fake data for testing.
+- `import_csv <file>` - import csv file. It should contain these columns: custodian, account, name, inventory, serial, quantity, and be separated by semicolons.
 
 ## Environment variables
 
