@@ -13,13 +13,32 @@
 </td>
 <td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
-<td>{{item.quantity}}</td>
-<td>
+<td class="d-none d-md-table-cell">{{item.quantity}}</td>
+<td class="d-none d-md-table-cell">{{item.location|default:""}}</td>
+<td class="d-none d-md-table-cell">
   {% for tag in item.tags.all %}
   <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
   {% endfor %}
 </td>
-<td>
+<td class="d-none d-md-table-cell">
+  <button
+    class="btn btn-primary btn-sm"
+    hx-get="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-target="closest tr"
+  >
+    <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+  </button>
+</td>
+<td class="d-table-cell d-md-none">
+  <b>Location</b>: {{item.location|default:""}}</br></br>
+  <b>Inventory number</b>: {{item.inventory_number|default:""}}</br></br>
+  <b>Serial number</b>: {{item.serial_number|default:""}}</br></br>
+  <b>Quantity</b>: {{item.quantity}}</br></br>
+  <b>Tags</b>:
+  {% for tag in item.tags.all %}
+    <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
+  {% endfor %}
+  </br></br>
   <button
     class="btn btn-primary btn-sm"
     hx-get="{% url 'edit-table-item' owner.id group.id item.id %}"
@@ -39,21 +58,29 @@
 </td>
 <td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
-<td>{{item.quantity}}</td>
-<td>
+<td class="d-none d-md-table-cell">{{item.quantity}}</td>
+<td class="d-none d-md-table-cell">
+  <select id="location-{{item.id}}" class="form-select" name="location" aria-label="Location">
+    <option value="">Select location</option>
+    {% for location in locations %}
+      <option value="{{location.id}}"
+        {% if location.id == item.location_id %}selected{% endif %}
+      >{{location}}</option>
+    {% endfor %}
+  </select>
+</td>
+<td class="d-none d-md-table-cell">
   <form>
   {% for tag in active_tags %}
     <label
       class="form-check-label btn btn-{{tag.type}} m-1 btn-sm tag-selector"
       type=button
-      for="tag-{{item.id}}-{{tag.id}}"
     >
       <input
         class="form-check-input"
         type="checkbox"
         name="tag"
         value="{{tag.id}}"
-        id="tag-{{item.id}}-{{tag.id}}"
         {% if tag.id in selected_tags %}checked{% endif %}
       >
       {{tag}}
@@ -61,12 +88,12 @@
   {% endfor %}
   </form>
 </td>
-<td>
+<td class="d-none d-md-table-cell">
   <button
-    class="btn btn-success btn-sm"
+    class="d-none d-md-inline btn btn-success btn-sm"
     hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
     hx-target="closest tr"
-    hx-include="previous form"
+    hx-include="previous form, #location-{{item.id}}"
   >
     <i class="bi bi-check-circle-fill" title="{% translate Cancel %}"></i>
   </button>
@@ -77,6 +104,54 @@
   >
     <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
   </button>
+</td>
+<td class="d-table-cell d-md-none">
+  <form>
+    <b>Location</b>:
+    <select class="form-select" name="location" aria-label="Location">
+      <option value="">Select location</option>
+      {% for location in locations %}
+        <option value="{{location.id}}"
+          {% if location.id == item.location_id %}selected{% endif %}
+        >{{location}}</option>
+      {% endfor %}
+    </select>
+    </br></br>
+    <b>Inventory number</b>: {{item.inventory_number|default:""}}</br></br>
+    <b>Serial number</b>: {{item.serial_number|default:""}}</br></br>
+    <b>Quantity</b>: {{item.quantity}}</br></br>
+    <b>Tags</b>:
+    {% for tag in active_tags %}
+      <label
+        class="form-check-label btn btn-{{tag.type}} m-1 btn-sm tag-selector"
+        type=button
+      >
+        <input
+          class="form-check-input"
+          type="checkbox"
+          name="tag"
+          value="{{tag.id}}"
+          {% if tag.id in selected_tags %}checked{% endif %}
+        >
+        {{tag}}
+      </label>
+    {% endfor %}
+    </br></br>
+    <button
+      class="btn btn-success btn-sm"
+      hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+      hx-target="closest tr"
+    >
+      <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
+    </button>
+    <button
+      class="btn btn-danger btn-sm"
+      hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
+      hx-target="closest tr"
+    >
+      <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
+    </button>
+  </form>
 </td>
 {% endpartialdef %}
 
@@ -94,9 +169,11 @@
             <th>name</th>
             <th class="d-none d-md-table-cell">inventory_number</th>
             <th class="d-none d-md-table-cell">serial_number</th>
-            <th>quantity</th>
-            <th>tags</th>
-            <th style="width: 1px"></th>
+            <th class="d-none d-md-table-cell">quantity</th>
+            <th class="d-none d-md-table-cell">location</th>
+            <th class="d-none d-md-table-cell">tags</th>
+            <th class="d-none d-md-table-cell" style="width: 1px"></th>
+            <th class="d-table-cell d-md-none">data</th>
           </tr>
         </thead>
         <tbody>

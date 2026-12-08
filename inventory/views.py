@@ -1,5 +1,4 @@
-from django.contrib.admin.models import LogEntry, CHANGE
-from django.contrib.contenttypes.models import ContentType
+from django.contrib.admin.models import LogEntry, CHANGE, ADDITION
 from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponseNotAllowed
 from django.shortcuts import render, get_object_or_404
@@ -16,12 +15,17 @@ def index(request: HttpRequest):
 def owner_page(request: HttpRequest, owner_id: int):
     owner = get_object_or_404(m.InventoryOwner.active, pk=owner_id)
     selected_tags = set(request.GET.getlist('tag'))
+    selected_location = request.GET.get("location")
     search = request.GET.get("search", "")
 
     tags_query = dict(tags__id__in=selected_tags) if selected_tags else {}
+    location_query = dict(
+        location_id=selected_location
+    ) if selected_location else {}
 
     related_items = (
         m.InventoryItem.active
+        .select_related("location")
         .prefetch_related(
             Prefetch("tags", queryset=m.Tag.active.all())
         )
@@ -30,7 +34,8 @@ def owner_page(request: HttpRequest, owner_id: int):
             | Q(serial_number__contains=search)
             | Q(inventory_number__contains=search)
             | Q(quantity__contains=search),
-            **tags_query
+            **tags_query,
+            **location_query
         )
     )
     groups = (
@@ -52,6 +57,8 @@ def owner_page(request: HttpRequest, owner_id: int):
             "groups": groups,
             "search": search,
             "tags": m.Tag.active.all(),
+            "locations": m.Location.active.all(),
+            "selected_location": selected_location,
             "selected_tags": selected_tags
         }
     )
@@ -101,6 +108,7 @@ def edit_table_item(
             m.InventoryGroup.active.all(),
             id=group_id
         ),
+        "locations": m.Location.active.all(),
         "selected_tags": {t.id for t in item.tags.all()},
         "active_tags": m.Tag.active.all()
     }
@@ -118,8 +126,11 @@ def edit_table_item(
                 default_args
             )
         case "POST":
-            changed_item = change_tags(
+            changed_item = maybe_change_tags(
                 request, item, set(request.POST.getlist('tag'))
+            )
+            changed_item = maybe_change_location(
+                request, changed_item, request.POST.get('location')
             )
             return render(
                 request,
@@ -130,13 +141,16 @@ def edit_table_item(
             return HttpResponseNotAllowed(["GET", "DELETE", "POST"])
 
 
-def change_tags(
+def maybe_change_tags(
         request: HttpRequest,
         item: m.InventoryItem,
         tag_ids: set[str],
 ) -> m.InventoryItem:
     all_tags = m.Tag.active.all()
     selected_tags = [t for t in all_tags if str(t.id) in tag_ids]
+
+    if list(item.tags.all()) == selected_tags:
+        return item
 
     item.tags.clear()
     for tag in selected_tags:
@@ -149,6 +163,36 @@ def change_tags(
         queryset=[item],
         action_flag=CHANGE,
         change_message=change_message
+    )
+    return item
+
+
+def maybe_change_location(
+        request: HttpRequest,
+        item: m.InventoryItem,
+        location_id: str,
+) -> m.InventoryItem:
+    if str(item.location_id) == location_id:
+        return item
+
+    item.location = get_object_or_404(m.Location.active.all(), id=location_id)
+    item.save()
+    history_item = m.LocationHistory.objects.create(
+        location=item.location,
+        inventory_item=item,
+        author=request.user
+    )
+    LogEntry.objects.log_actions(
+        user_id=request.user.id,
+        queryset=[item],
+        action_flag=CHANGE,
+        change_message=f"New location {item.location}"
+    )
+    LogEntry.objects.log_actions(
+        user_id=request.user.id,
+        queryset=[history_item],
+        action_flag=ADDITION,
+        change_message=f"New location {item.location}"
     )
     return item
 
