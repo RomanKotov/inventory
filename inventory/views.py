@@ -172,6 +172,9 @@ def maybe_change_location(
         item: m.InventoryItem,
         location_id: str,
 ) -> m.InventoryItem:
+    if not (item.location or location_id):
+        return item
+
     if str(item.location_id) == location_id:
         return item
 

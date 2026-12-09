@@ -92,6 +92,7 @@
   <button
     class="d-none d-md-inline btn btn-success btn-sm"
     hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
     hx-target="closest tr"
     hx-include="previous form, #location-{{item.id}}"
   >
@@ -140,6 +141,7 @@
     <button
       class="btn btn-success btn-sm"
       hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
       hx-target="closest tr"
     >
       <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
