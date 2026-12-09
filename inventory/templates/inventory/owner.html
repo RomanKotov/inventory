@@ -61,7 +61,7 @@
 <td class="d-none d-md-table-cell">{{item.quantity}}</td>
 <td class="d-none d-md-table-cell">
   <select id="location-{{item.id}}" class="form-select" name="location" aria-label="Location">
-    <option value="">Select location</option>
+    <option value="">Unknown</option>
     {% for location in locations %}
       <option value="{{location.id}}"
         {% if location.id == item.location_id %}selected{% endif %}
@@ -109,7 +109,7 @@
   <form>
     <b>Location</b>:
     <select class="form-select" name="location" aria-label="Location">
-      <option value="">Select location</option>
+      <option value="">Unknown</option>
       {% for location in locations %}
         <option value="{{location.id}}"
           {% if location.id == item.location_id %}selected{% endif %}

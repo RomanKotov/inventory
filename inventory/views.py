@@ -1,4 +1,4 @@
-from django.contrib.admin.models import LogEntry, CHANGE, ADDITION
+from django.contrib.admin.models import LogEntry, CHANGE, ADDITION, DELETION
 from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponseNotAllowed
 from django.shortcuts import render, get_object_or_404
@@ -173,6 +173,18 @@ def maybe_change_location(
         location_id: str,
 ) -> m.InventoryItem:
     if str(item.location_id) == location_id:
+        return item
+
+    if item.location and not location_id:
+        old_location = item.location
+        item.location = None
+        item.save()
+        LogEntry.objects.log_actions(
+            user_id=request.user.id,
+            queryset=[item],
+            action_flag=DELETION,
+            change_message=f"Deleted location {old_location}"
+        )
         return item
 
     item.location = get_object_or_404(m.Location.active.all(), id=location_id)
