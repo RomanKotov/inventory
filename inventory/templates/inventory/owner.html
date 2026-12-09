@@ -7,7 +7,7 @@
 
 {% partialdef table-row %}
 <td>
-  <a href="{% url 'item-page' owner.id group.id item.id %}">
+  <a href="{% url 'item-page' group.owner_id group.id item.id %}">
     {{item}}
   </a>
 </td>
@@ -23,7 +23,7 @@
 <td class="d-none d-md-table-cell">
   <button
     class="btn btn-primary btn-sm"
-    hx-get="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
     hx-target="closest tr"
   >
     <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
@@ -41,7 +41,7 @@
   </br></br>
   <button
     class="btn btn-primary btn-sm"
-    hx-get="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
     hx-target="closest tr"
   >
     <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
@@ -52,7 +52,7 @@
 
 {% partialdef table-row-edit %}
 <td>
-  <a href="{% url 'item-page' owner.id group.id item.id %}">
+  <a href="{% url 'item-page' group.owner_id group.id item.id %}">
     {{item}}
   </a>
 </td>
