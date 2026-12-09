@@ -42,6 +42,7 @@
           <section class="d-flex mb-3">
             <select class="form-select" name="location" aria-label="Location">
               <option value="">Any location</option>
+              <option value="-">No location</option>
               {% for location in locations %}
                 <option value="{{location.id}}"
                   {% if location.id|stringformat:"s" == selected_location %}selected{% endif %}

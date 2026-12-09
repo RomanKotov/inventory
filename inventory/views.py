@@ -19,9 +19,14 @@ def owner_page(request: HttpRequest, owner_id: int):
     search = request.GET.get("search", "")
 
     tags_query = dict(tags__id__in=selected_tags) if selected_tags else {}
-    location_query = dict(
-        location_id=selected_location
-    ) if selected_location else {}
+
+    match selected_location:
+        case "":
+            location_query = {}
+        case "-":
+            location_query = {"location_id__isnull": True}
+        case _:
+            location_query = {"location_id": selected_location}
 
     related_items = (
         m.InventoryItem.active
