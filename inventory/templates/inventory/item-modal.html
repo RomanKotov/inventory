@@ -1,5 +1,9 @@
 {% extends 'modal-base.html' %}
 
 {% block modal-content %}
-  {% include 'inventory/item.html' %}
+  {% if selected_item %}
+    <div hx-on="load -> new bootstrap.Modal('#inventory-modal').show()">
+      {% include 'inventory/item.html' with s=selected_item only %}
+    </div>
+  {% endif %}
 {% endblock %}

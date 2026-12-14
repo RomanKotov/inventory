@@ -40,8 +40,8 @@ urlpatterns = [
     ),
     path(
         f"{rp['owner']}/<int:owner_id>/<int:group_id>/<int:item_id>/",
-        v.item_page,
-        name="item-page"
+        v.item_modal,
+        name="item-modal"
     ),
     path(
         f"{rp['accounts']}/login/",

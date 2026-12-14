@@ -2,7 +2,12 @@
   <div class="modal-header">
     <h5
       class="modal-title"
-      hx-on="hidden.bs.modal from:#inventory-modal -> this.textContent='Loading...'"
+      hx-on="
+        hidden.bs.modal from:#inventory-modal -> this.textContent='Loading...';
+        const url = new URL(window.location.href);
+        url.searchParams.delete('modalSelected');
+        url.searchParams.delete('currentModalTab');
+        window.history.replaceState({}, '', url)"
     >
       {% block title %}{% endblock %}
     </h5>

@@ -8,10 +8,11 @@
 {% partialdef table-row %}
 <td>
   <a
-    href="{% url 'item-page' group.owner_id group.id item.id %}"
+    href="{% url 'item-modal' group.owner_id group.id item.id %}"
     data-bs-toggle="modal"
     data-bs-target="#inventory-modal"
-    hx-get="{% url 'item-page' group.owner_id group.id item.id %}"
+    hx-get="{% url 'item-modal' group.owner_id group.id item.id %}"
+    hx-replace-url="{% querystring modalSelected=item.id currentModalTab=None %}"
     hx-target="#inventory-modal-content"
   >
     {{item}}
@@ -191,6 +192,7 @@
     </div>
     {% endif %}
   {% endfor %}
+  {% include 'inventory/item-modal.html' %}
 {% endpartialdef %}
 
 
@@ -199,5 +201,4 @@
 <section id="table-results">
   {% partial inventory-tables %}
 </section>
-{% include 'inventory/item-modal.html' %}
 {% endblock %}

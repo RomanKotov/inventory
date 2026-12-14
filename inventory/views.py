@@ -17,6 +17,16 @@ def owner_page(request: HttpRequest, owner_id: int):
     selected_tags = set(request.GET.getlist('tag'))
     selected_location = request.GET.get("location")
     search = request.GET.get("search", "")
+    selected_item = request.GET.get("modalSelected", "")
+    selected_item_context = {}
+
+    if selected_item:
+        selected_item_context = fetch_selected_item_context(
+            request,
+            owner_id,
+            selected_item,
+            active_tab=request.GET.get("currentModalTab", "about")
+        )
 
     tags_query = dict(tags__id__in=selected_tags) if selected_tags else {}
 
@@ -64,15 +74,36 @@ def owner_page(request: HttpRequest, owner_id: int):
             "tags": m.Tag.active.all(),
             "locations": m.Location.active.all(),
             "selected_location": selected_location,
-            "selected_tags": selected_tags
+            "selected_tags": selected_tags,
+            "selected_item": selected_item_context
         }
     )
 
 
-def item_page(
+def item_modal(
         request: HttpRequest, owner_id: int, group_id: int, item_id: int
 ):
-    item = get_item_or_404(owner_id, group_id, item_id)
+    selected_item_data = fetch_selected_item_context(
+        request,
+        owner_id,
+        item_id
+    )
+    return render(
+        request,
+        "inventory/item.html",
+        {
+            "s": selected_item_data
+        }
+    )
+
+
+def fetch_selected_item_context(
+        request: HttpRequest,
+        owner_id: int,
+        item_id: int,
+        active_tab: str = "about"
+):
+    item = get_item_or_404(owner_id, item_id)
     tags = m.Tag.active.filter(inventoryitem=item)
     locations = (
         m.LocationHistory.active
@@ -86,22 +117,19 @@ def item_page(
         .order_by('created_at')
         .prefetch_related('author')
     )
-    return render(
-        request,
-        "inventory/item.html",
-        {
-            "item": item,
-            "tags": tags,
-            "locations": locations,
-            "comments": comments
-        }
-    )
+    return {
+        "item": item,
+        "tags": tags,
+        "locations": locations,
+        "comments": comments,
+        "active_tab": active_tab
+    }
 
 
 def edit_table_item(
         request: HttpRequest, owner_id: int, group_id: int, item_id: int
 ):
-    item = get_item_or_404(owner_id, group_id, item_id)
+    item = get_item_or_404(owner_id, item_id)
     base_template = "inventory/owner.html"
     default_args = {
         "item": item,
@@ -218,12 +246,11 @@ def maybe_change_location(
 
 
 def get_item_or_404(
-        owner_id: int, group_id: int, item_id: int
+        owner_id: int, item_id: int
 ) -> m.InventoryItem:
     return get_object_or_404(
         m.InventoryItem.active.all(),
         id=item_id,
-        group_id=group_id,
         group__status=m.Status.ACTIVE,
         group__owner_id=owner_id,
         group__owner__status=m.Status.ACTIVE

@@ -4,38 +4,37 @@
 
 
 {% block title %}
-  {% if item %}
-    {{item.name}}
-    {% for tag in tags %}
-      <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
-    {% endfor %}
-  {% else %}
-    Loading...
-  {% endif %}
+  {{s.item.name}}
+  {% for tag in s.tags %}
+    <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
+  {% endfor %}
 {% endblock %}
 
 
 {%partialdef tab-about %}
 <section class="card" style="width: 18rem;">
   <img
-    src="{{item.photo.image.url}}"
+    src="{{s.item.photo.image.url}}"
     class="card-img-top"
-    alt="Photo of {{item.name}}">
+    alt="Photo of {{s.item.name}}">
   <ul class="list-group list-group-flush">
     <li class="list-group-item">
-      {% get_verbose_field_name item "inventory_number" %}: {{item.inventory_number}}
+      {% get_verbose_field_name s.item "id" %}: {{s.item.id}}
     </li>
     <li class="list-group-item">
-      {% get_verbose_field_name item "serial_number" %}: {{item.serial_number}}
+      {% get_verbose_field_name s.item "inventory_number" %}: {{s.item.inventory_number}}
     </li>
     <li class="list-group-item">
-      {% get_verbose_field_name item "quantity" %}: {{item.quantity}}
+      {% get_verbose_field_name s.item "serial_number" %}: {{s.item.serial_number}}
     </li>
     <li class="list-group-item">
-      {% get_verbose_field_name item "location" %}: {{item.location}}
+      {% get_verbose_field_name s.item "quantity" %}: {{s.item.quantity}}
     </li>
     <li class="list-group-item">
-      {% get_verbose_field_name item "status" %}: {{item.status}}
+      {% get_verbose_field_name s.item "location" %}: {{s.item.location}}
+    </li>
+    <li class="list-group-item">
+      {% get_verbose_field_name s.item "status" %}: {{s.item.status}}
     </li>
   </ul>
 </section>
@@ -54,7 +53,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for c in comments %}
+      {% for c in s.comments %}
       <tr>
         <td>{{ c.created_at|date:"SHORT_DATE_FORMAT" }}</td>
         <td>{{ c.author }}</td>
@@ -79,7 +78,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for l in locations %}
+      {% for l in s.locations %}
       <tr>
         <td>{{ l.created_at|date:"SHORT_DATE_FORMAT" }}</td>
         <td>{{ l.author }}</td>
@@ -92,20 +91,25 @@
 {% endpartialdef tab-locations %}
 
 
-{% partialdef modal-body %}
-  {% with tabs="about comments locations" active="about" %}
+{% block content %}
+  {% with tabs="about comments locations" %}
   <ul class="nav nav-tabs mb-3" id="item-tabs" role="tablist">
     {% for tab in tabs.split %}
       <li class="nav-item" role="presentation">
         <button
           id="item-tabs-{{tab}}-tab"
-          class="nav-link {% if tab == active %}active{% endif %}"
+          class="nav-link {% if tab == s.active_tab %}active{% endif %}"
           data-bs-toggle="tab"
           data-bs-target="#item-tabs-{{tab}}"
           type="button"
           role="tab"
           aria-controls="item-tabs-{{tab}}"
-          aria-selected="{% if tab == active %}true{% else %}false{%endif %}"
+          aria-selected="{% if tab == s.active_tab %}true{% else %}false{%endif %}"
+          hx-on:click="
+            const url = new URL(window.location.href);
+            url.searchParams.set('currentModalTab', '{{tab}}');
+            window.history.replaceState({}, '', url)
+          "
         >
           {{ tab|capfirst }}
         </button>
@@ -115,8 +119,8 @@
   <div class="tab-content" id="item-tabs-inner-content">
     {% for tab in tabs.split %}
       <div
-        class="tab-pane fade {% if tab == active %}show active{% endif %}"
         id="item-tabs-{{tab}}"
+        class="tab-pane fade {% if tab == s.active_tab %}show active{% endif %}"
         role="tabpanel"
         aria-labelledby="item-tabs-{{tab}}-tab"
       >
@@ -127,13 +131,4 @@
     {% endfor %}
   </div>
   {% endwith %}
-{% endpartialdef modal-body %}
-
-
-{% block content %}
-  {% if item %}
-    {% partial modal-body %}
-  {% else %}
-    Loading...
-  {% endif %}
 {% endblock %}
