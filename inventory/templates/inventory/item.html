@@ -120,7 +120,7 @@
     {% for tab in tabs.split %}
       <div
         id="item-tabs-{{tab}}"
-        class="tab-pane fade {% if tab == s.active_tab %}show active{% endif %}"
+        class="tab-pane {% if tab == s.active_tab %}show active{% endif %}"
         role="tabpanel"
         aria-labelledby="item-tabs-{{tab}}-tab"
       >
