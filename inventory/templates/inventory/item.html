@@ -1,30 +1,21 @@
-{% extends "base.html" %}
+{% extends "modal-content-base.html" %}
 {% load i18n %}
 {% load app_extras %}
-{% block title %}Item {{item.name}}{% endblock %}
 
-{% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item" aria-current="page">
-      <a  href="{% url 'owner-page' item.group.owner.id %}">
-        {{item.group.owner.fullname}}
-      </a>
-    </li>
-    <li class="breadcrumb-item" aria-current="page">
-      {{item.group.name}}
-    </li>
-    <li class="breadcrumb-item active" aria-current="page">
-      {{item.name}}
-    </li>
-  </ol>
-</nav>
-<h1>
-  {{item.name}}
-  {% for tag in tags %}
-    <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
-  {% endfor %}
-</h1>
+
+{% block title %}
+  {% if item %}
+    {{item.name}}
+    {% for tag in tags %}
+      <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
+    {% endfor %}
+  {% else %}
+    Loading...
+  {% endif %}
+{% endblock %}
+
+
+{%partialdef tab-about %}
 <section class="card" style="width: 18rem;">
   <img
     src="{{item.photo.image.url}}"
@@ -48,27 +39,10 @@
     </li>
   </ul>
 </section>
-<section>
-  <h2>{% translate "location history" %}</h2>
-  <table class="table">
-    <thead>
-      <tr>
-        <th>{% translate "date" %}</th>
-        <th>{% translate "author" %}</th>
-        <th>{% translate "location" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for l in locations %}
-      <tr>
-        <td>{{ l.created_at|date:"SHORT_DATE_FORMAT" }}</td>
-        <td>{{ l.author }}</td>
-        <td>{{ l.location }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+{% endpartialdef tab-about %}
+
+
+{%partialdef tab-comments %}
 <section>
   <h2>{% translate "comments" %}</h2>
   <table class="table">
@@ -90,4 +64,76 @@
     </tbody>
   </table>
 </section>
+{% endpartialdef tab-comments %}
+
+
+{%partialdef tab-locations %}
+<section>
+  <h2>{% translate "location history" %}</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>{% translate "date" %}</th>
+        <th>{% translate "author" %}</th>
+        <th>{% translate "location" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in locations %}
+      <tr>
+        <td>{{ l.created_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td>{{ l.author }}</td>
+        <td>{{ l.location }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endpartialdef tab-locations %}
+
+
+{% partialdef modal-body %}
+  {% with tabs="about comments locations" active="about" %}
+  <ul class="nav nav-tabs mb-3" id="item-tabs" role="tablist">
+    {% for tab in tabs.split %}
+      <li class="nav-item" role="presentation">
+        <button
+          id="item-tabs-{{tab}}-tab"
+          class="nav-link {% if tab == active %}active{% endif %}"
+          data-bs-toggle="tab"
+          data-bs-target="#item-tabs-{{tab}}"
+          type="button"
+          role="tab"
+          aria-controls="item-tabs-{{tab}}"
+          aria-selected="{% if tab == active %}true{% else %}false{%endif %}"
+        >
+          {{ tab|capfirst }}
+        </button>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content" id="item-tabs-inner-content">
+    {% for tab in tabs.split %}
+      <div
+        class="tab-pane fade {% if tab == active %}show active{% endif %}"
+        id="item-tabs-{{tab}}"
+        role="tabpanel"
+        aria-labelledby="item-tabs-{{tab}}-tab"
+      >
+      {% with template_name="inventory/item.html#tab-"|add:tab %}
+        {% include template_name %}
+      {% endwith %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endwith %}
+{% endpartialdef modal-body %}
+
+
+{% block content %}
+  {% if item %}
+    {% partial modal-body %}
+  {% else %}
+    Loading...
+  {% endif %}
 {% endblock %}

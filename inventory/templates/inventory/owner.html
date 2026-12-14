@@ -7,7 +7,13 @@
 
 {% partialdef table-row %}
 <td>
-  <a href="{% url 'item-page' group.owner_id group.id item.id %}">
+  <a
+    href="{% url 'item-page' group.owner_id group.id item.id %}"
+    data-bs-toggle="modal"
+    data-bs-target="#inventory-modal"
+    hx-get="{% url 'item-page' group.owner_id group.id item.id %}"
+    hx-target="#inventory-modal-content"
+  >
     {{item}}
   </a>
 </td>
@@ -51,11 +57,7 @@
 
 
 {% partialdef table-row-edit %}
-<td>
-  <a href="{% url 'item-page' group.owner_id group.id item.id %}">
-    {{item}}
-  </a>
-</td>
+<td>{{item}}</td>
 <td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.quantity}}</td>
@@ -191,9 +193,11 @@
   {% endfor %}
 {% endpartialdef %}
 
+
 {% block content %}
 {% include "partials/_search.html" %}
 <section id="table-results">
   {% partial inventory-tables %}
 </section>
+{% include 'inventory/item-modal.html' %}
 {% endblock %}

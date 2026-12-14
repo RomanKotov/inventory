@@ -1,0 +1,22 @@
+<div class="modal-content">
+  <div class="modal-header">
+    <h5
+      class="modal-title"
+      hx-on="hidden.bs.modal from:#inventory-modal -> this.textContent='Loading...'"
+    >
+      {% block title %}{% endblock %}
+    </h5>
+    <button
+      type="button"
+      class="btn-close"
+      data-bs-dismiss="modal"
+      aria-label="Close"></button>
+  </div>
+  <div
+    class="modal-body"
+    id="inventory-modal-body"
+    hx-on="hidden.bs.modal from:#inventory-modal -> this.textContent='Loading...'"
+  >
+    {% block content %}Loading...{% endblock %}
+  </div>
+</div>
