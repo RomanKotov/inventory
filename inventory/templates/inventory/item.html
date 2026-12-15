@@ -12,63 +12,63 @@
 
 
 {%partialdef tab-about %}
-<section class="card" style="width: 18rem;">
-  <img
-    src="{{s.item.photo.image.url}}"
-    class="card-img-top"
-    alt="Photo of {{s.item.name}}">
-  <ul class="list-group list-group-flush">
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "id" %}: {{s.item.id}}
-    </li>
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "inventory_number" %}: {{s.item.inventory_number}}
-    </li>
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "serial_number" %}: {{s.item.serial_number}}
-    </li>
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "quantity" %}: {{s.item.quantity}}
-    </li>
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "location" %}: {{s.item.location}}
-    </li>
-    <li class="list-group-item">
-      {% get_verbose_field_name s.item "status" %}: {{s.item.status}}
-    </li>
-  </ul>
+<section class="card">
+  <div class="card">
+    <div class="row g-0">
+      <div class="col-md-4">
+        <img
+          src="{{s.item.photo.image.url}}"
+          class="card-img-top"
+          alt="Photo of {{s.item.name}}"
+        >
+      </div>
+      <div class="col-md-8">
+        <div class="card-body">
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "id" %}: {{s.item.id}}
+            </li>
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "inventory_number" %}: {{s.item.inventory_number}}
+            </li>
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "serial_number" %}: {{s.item.serial_number}}
+            </li>
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "quantity" %}: {{s.item.quantity}}
+            </li>
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "location" %}: {{s.item.location}}
+            </li>
+            <li class="list-group-item">
+              {% get_verbose_field_name s.item "status" %}: {{s.item.status}}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 {% endpartialdef tab-about %}
 
 
 {%partialdef tab-comments %}
 <section>
-  <h2>{% translate "comments" %}</h2>
-  <table class="table">
-    <thead>
-      <tr>
-        <th>{% translate "date" %}</th>
-        <th>{% translate "author" %}</th>
-        <th>{% translate "comment" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for c in s.comments %}
-      <tr>
-        <td>{{ c.created_at|date:"SHORT_DATE_FORMAT" }}</td>
-        <td>{{ c.author }}</td>
-        <td>{{ c.text }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  {% for c in s.comments %}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between">
+        <span>{{ c.created_at|date:"SHORT_DATE_FORMAT" }}</span>
+        <span>{{ c.author }}</span>
+      </div>
+      <div class="card-body">{{c.text}}</div>
+    </div>
+  {% endfor %}
 </section>
 {% endpartialdef tab-comments %}
 
 
 {%partialdef tab-locations %}
 <section>
-  <h2>{% translate "location history" %}</h2>
   <table class="table">
     <thead>
       <tr>
