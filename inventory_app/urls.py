@@ -39,6 +39,11 @@ urlpatterns = [
         name="edit-table-item"
     ),
     path(
+        f"{rp['owner']}/modal/<int:owner_id>/<int:item_id>/<str:action>",
+        v.edit_modal_item,
+        name="edit-modal-item"
+    ),
+    path(
         f"{rp['owner']}/<int:owner_id>/<int:group_id>/<int:item_id>/",
         v.item_modal,
         name="item-modal"

@@ -1,8 +1,10 @@
+from django import forms
 from django.contrib.admin.models import LogEntry, CHANGE, ADDITION, DELETION
 from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponseNotAllowed
 from django.shortcuts import render, get_object_or_404
 import inventory.models as m
+import inventory.forms as f
 
 
 def index(request: HttpRequest):
@@ -101,7 +103,8 @@ def fetch_selected_item_context(
         request: HttpRequest,
         owner_id: int,
         item_id: int,
-        active_tab: str = "about"
+        active_tab: str = "about",
+        comment_form: forms.BaseForm | None = None
 ):
     item = get_item_or_404(owner_id, item_id)
     tags = m.Tag.active.filter(inventoryitem=item)
@@ -114,7 +117,7 @@ def fetch_selected_item_context(
     comments = (
         m.Comment.active
         .filter(inventory_item=item)
-        .order_by('created_at')
+        .order_by('-created_at')
         .prefetch_related('author')
     )
     return {
@@ -122,7 +125,8 @@ def fetch_selected_item_context(
         "tags": tags,
         "locations": locations,
         "comments": comments,
-        "active_tab": active_tab
+        "active_tab": active_tab,
+        "comment_form": comment_form or f.CommentForm()
     }
 
 
@@ -172,6 +176,40 @@ def edit_table_item(
             )
         case _:
             return HttpResponseNotAllowed(["GET", "DELETE", "POST"])
+
+
+def edit_modal_item(
+        request: HttpRequest,
+        owner_id: int,
+        item_id: int,
+        action: str
+):
+    item = get_item_or_404(owner_id, item_id)
+    comment_form = f.CommentForm(request.POST or None)
+    if comment_form.is_valid():
+        m.Comment.objects.create(
+            content_object=item,
+            text=comment_form.cleaned_data["comment"],
+            author=request.user
+        )
+        comment_form = None
+
+    active_tab = "comments"
+
+    selected_item_data = fetch_selected_item_context(
+        request,
+        owner_id,
+        item_id,
+        active_tab=active_tab,
+        comment_form=comment_form
+    )
+    return render(
+        request,
+        "inventory/item.html",
+        {
+            "s": selected_item_data,
+        }
+    )
 
 
 def maybe_change_tags(

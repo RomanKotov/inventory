@@ -54,6 +54,22 @@
 
 {%partialdef tab-comments %}
 <section>
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between">
+      New comment
+    </div>
+    <div class="card-body">
+      <form
+        hx-post="{% url 'edit-modal-item' s.item.group.owner.id s.item.id 'comment' %}"
+        hx-target="#inventory-modal-content"
+      >
+        {% bootstrap_form s.comment_form layout="floating" %}
+        <button type="submit" class="btn btn-primary">
+          Submit
+        </button>
+      </form>
+    </div>
+  </div>
   {% for c in s.comments %}
     <div class="card mb-4">
       <div class="card-header d-flex justify-content-between">
