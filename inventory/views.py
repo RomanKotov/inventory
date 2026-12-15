@@ -187,10 +187,22 @@ def edit_modal_item(
     item = get_item_or_404(owner_id, item_id)
     comment_form = f.CommentForm(request.POST or None)
     if comment_form.is_valid():
-        m.Comment.objects.create(
+        comment = m.Comment.objects.create(
             content_object=item,
             text=comment_form.cleaned_data["comment"],
             author=request.user
+        )
+        LogEntry.objects.log_actions(
+            user_id=request.user.id,
+            queryset=[item],
+            action_flag=CHANGE,
+            change_message=f"New comment: {comment}"
+        )
+        LogEntry.objects.log_actions(
+            user_id=request.user.id,
+            queryset=[comment],
+            action_flag=ADDITION,
+            change_message=f"New comment: {comment}"
         )
         comment_form = None
 
