@@ -6,7 +6,7 @@
 
 
 {% partialdef table-row %}
-<td>
+<td class="d-none d-md-table-cell">
   <a
     href="{% url 'item-modal' group.owner_id group.id item.id %}"
     data-bs-toggle="modal"
@@ -37,28 +37,40 @@
   </button>
 </td>
 <td class="d-table-cell d-md-none">
-  <b>Location</b>: {{item.location|default:""}}</br></br>
-  <b>Inventory number</b>: {{item.inventory_number|default:""}}</br></br>
-  <b>Serial number</b>: {{item.serial_number|default:""}}</br></br>
-  <b>Quantity</b>: {{item.quantity}}</br></br>
+  <b>Title</b>: <a
+    href="{% url 'item-modal' group.owner_id group.id item.id %}"
+    data-bs-toggle="modal"
+    data-bs-target="#inventory-modal"
+    hx-get="{% url 'item-modal' group.owner_id group.id item.id %}"
+    hx-replace-url="{% querystring modalSelected=item.id currentModalTab=None %}"
+    hx-target="#inventory-modal-content"
+  >
+    {{item}}
+  </a></br>
+  <b>Location</b>: {{item.location|default:""}}</br>
+  <b>Inventory number</b>: {{item.inventory_number|default:""}}</br>
+  <b>Serial number</b>: {{item.serial_number|default:""}}</br>
+  <b>Quantity</b>: {{item.quantity}}</br>
   <b>Tags</b>:
   {% for tag in item.tags.all %}
     <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
   {% endfor %}
-  </br></br>
-  <button
-    class="btn btn-primary btn-sm"
-    hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
-    hx-target="closest tr"
-  >
-    <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
-  </button>
+  </br>
+  <div class="d-flex justify-content-evenly">
+    <button
+      class="btn btn-primary btn-sm"
+      hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
+      hx-target="closest tr"
+    >
+      <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+    </button>
+  </div>
 </td>
 {% endpartialdef %}
 
 
 {% partialdef table-row-edit %}
-<td>{{item}}</td>
+<td class="d-none d-md-table-cell">{{item}}</td>
 <td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
 <td class="d-none d-md-table-cell">{{item.quantity}}</td>
@@ -111,6 +123,7 @@
 </td>
 <td class="d-table-cell d-md-none">
   <form>
+    <b>Title</b>: {{item}}</br>
     <b>Location</b>:
     <select class="form-select" name="location" aria-label="Location">
       <option value="">Unknown</option>
@@ -120,10 +133,9 @@
         >{{location}}</option>
       {% endfor %}
     </select>
-    </br></br>
-    <b>Inventory number</b>: {{item.inventory_number|default:""}}</br></br>
-    <b>Serial number</b>: {{item.serial_number|default:""}}</br></br>
-    <b>Quantity</b>: {{item.quantity}}</br></br>
+    <b>Inventory number</b>: {{item.inventory_number|default:""}}</br>
+    <b>Serial number</b>: {{item.serial_number|default:""}}</br>
+    <b>Quantity</b>: {{item.quantity}}</br>
     <b>Tags</b>:
     {% for tag in active_tags %}
       <label
@@ -141,21 +153,23 @@
       </label>
     {% endfor %}
     </br></br>
-    <button
-      class="btn btn-success btn-sm"
-      hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
-      hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
-      hx-target="closest tr"
-    >
-      <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
-    </button>
-    <button
-      class="btn btn-danger btn-sm"
-      hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
-      hx-target="closest tr"
-    >
-      <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
-    </button>
+    <div class="d-flex justify-content-evenly">
+      <button
+        class="btn btn-success btn-sm"
+        hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+        hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
+        hx-target="closest tr"
+      >
+        <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
+      </button>
+      <button
+        class="btn btn-danger btn-sm"
+        hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
+        hx-target="closest tr"
+      >
+        <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
+      </button>
+    </div>
   </form>
 </td>
 {% endpartialdef %}
@@ -171,7 +185,7 @@
       <table class="table table-bordered caption-top">
         <thead>
           <tr>
-            <th>name</th>
+            <th class="d-none d-md-table-cell">name</th>
             <th class="d-none d-md-table-cell">inventory_number</th>
             <th class="d-none d-md-table-cell">serial_number</th>
             <th class="d-none d-md-table-cell">quantity</th>
