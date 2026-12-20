@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.admin.models import LogEntry, CHANGE, ADDITION, DELETION
 from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponseNotAllowed
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect, reverse
 import inventory.models as m
 import inventory.forms as f
 
@@ -85,7 +85,7 @@ def fetch_selected_item_context(
         request: HttpRequest,
         item_id: int,
         active_tab: str = "about",
-        comment_form: forms.BaseForm | None = None
+        form: forms.BaseForm | None = None
 ):
     item = get_item_or_404(item_id)
     tags = m.Tag.active.filter(inventoryitem=item)
@@ -107,7 +107,7 @@ def fetch_selected_item_context(
         "locations": locations,
         "comments": comments,
         "active_tab": active_tab,
-        "comment_form": comment_form or f.CommentForm()
+        "form": form or f.CommentForm()
     }
 
 
@@ -121,20 +121,20 @@ def table_item_actions(request: HttpRequest, action: str):
         "selected_tags": {t.id for t in item.tags.all()},
         "active_tags": m.Tag.active.all()
     }
-    match request.method:
-        case "GET":
+    match (request.method, action):
+        case "GET", "edit":
             return render(
                 request,
                 base_template + "#table-row-edit",
                 default_args
             )
-        case "DELETE":
+        case "DELETE", "cancel":
             return render(
                 request,
                 base_template + "#table-row",
                 default_args
             )
-        case "POST":
+        case "POST", "save":
             changed_item = maybe_change_tags(
                 request, item, set(request.POST.getlist('tag'))
             )
@@ -155,45 +155,100 @@ def modal_item_actions(
         item_id: int,
         action: str
 ):
-    comment_form = None
+    active_tab = "about"
+    form = None
+    comment = None
+    base_template = "inventory/item.html"
+    extra_context = {}
+    template = ''
 
-    if action != 'show':
-        item = get_item_or_404(item_id)
-        comment_form = f.CommentForm(request.POST or None)
-        if comment_form.is_valid():
-            comment = m.Comment.objects.create(
-                content_object=item,
-                text=comment_form.cleaned_data["comment"],
-                author=request.user
-            )
-            LogEntry.objects.log_actions(
-                user_id=request.user.id,
-                queryset=[item],
-                action_flag=CHANGE,
-                change_message=f"New comment: {comment}"
-            )
-            LogEntry.objects.log_actions(
-                user_id=request.user.id,
-                queryset=[comment],
-                action_flag=ADDITION,
-                change_message=f"New comment: {comment}"
-            )
-            comment_form = None
+    match (request.method, action):
+        case "GET", "show":
+            pass
 
-    active_tab = "comments"
+        case "GET", "edit-comment":
+            comment = get_object_or_404(
+                m.Comment.active.filter(author=request.user),
+                pk=request.GET.get("id")
+            )
+            template = "#edit-comment"
+            extra_context = {"comment": comment}
+            form = f.CommentForm(
+                {"comment": comment.text}
+            )
+
+        case "GET", "show-comment":
+            comment = get_object_or_404(
+                m.Comment.active.filter(author=request.user),
+                pk=request.GET.get("id")
+            )
+            template = "#show-comment"
+            extra_context = {"comment": comment}
+
+        case "POST", "edit-comment":
+            template = "#edit-comment"
+            comment = get_object_or_404(
+                m.Comment.active.filter(author=request.user),
+                pk=request.GET.get("id")
+            )
+            form = f.CommentForm(request.POST)
+            extra_context = {"comment": comment}
+            if form.is_valid():
+                old_text = comment.text
+                new_text = form.cleaned_data["comment"]
+                if new_text != old_text:
+                    comment.text = new_text
+                    comment.save()
+                    LogEntry.objects.log_actions(
+                        user_id=request.user.id,
+                        queryset=[comment],
+                        action_flag=CHANGE,
+                        change_message=(
+                            f"Comment updated: {old_text} -> {comment}"
+                        )
+                    )
+                redirect_url = reverse(
+                    "modal-item-actions",
+                    args=(comment.object_id, "show-comment")
+                )
+                return redirect(redirect_url + f"?id={comment.id}")
+
+        case "POST", "create-comment":
+            item = get_item_or_404(item_id)
+            form = f.CommentForm(request.POST or None)
+            active_tab = "comments"
+            if form.is_valid():
+                comment = m.Comment.objects.create(
+                    content_object=item,
+                    text=form.cleaned_data["comment"],
+                    author=request.user
+                )
+                LogEntry.objects.log_actions(
+                    user_id=request.user.id,
+                    queryset=[item],
+                    action_flag=CHANGE,
+                    change_message=f"New comment: {comment}"
+                )
+                LogEntry.objects.log_actions(
+                    user_id=request.user.id,
+                    queryset=[comment],
+                    action_flag=ADDITION,
+                    change_message=f"New comment: {comment}"
+                )
+            form = f.CommentForm()
+        case _:
+            return HttpResponseNotAllowed(["GET", "POST"])
 
     selected_item_data = fetch_selected_item_context(
         request,
         item_id,
         active_tab=active_tab,
-        comment_form=comment_form
+        form=form
     )
     return render(
         request,
-        "inventory/item.html",
-        {
-            "s": selected_item_data,
-        }
+        base_template + template,
+        {**extra_context, "s": selected_item_data}
     )
 
 

@@ -52,6 +52,58 @@
 {% endpartialdef tab-about %}
 
 
+{% partialdef show-comment %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between">
+    <span>
+      {{ comment.created_at|date:"SHORT_DATE_FORMAT" }}
+      {% if comment.edited %}edited{% endif %}
+    </span>
+    <span>
+      {{ comment.author }}
+      {% if comment.author_id == request.user.id %}
+      <button
+        class="btn btn-primary btn-sm"
+        hx-get="{% url 'modal-item-actions' s.item.id 'edit-comment' %}?id={{comment.id}}"
+        hx-target="closest .card"
+        hx-swap="outerHTML"
+      >
+        <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+      </button>
+      {% endif %}
+    </span>
+  </div>
+  <div class="card-body">{{comment.text}}</div>
+</div>
+{% endpartialdef show-comment %}
+
+
+{% partialdef edit-comment %}
+<form class="card mb-4"
+  hx-post="{% url 'modal-item-actions' s.item.id 'edit-comment' %}?id={{comment.id}}"
+  hx-swap="outerHTML"
+>
+  <div class="card-header bg-warning d-flex justify-content-between">
+    Editing...
+  </div>
+  <div class="card-body">
+    {% bootstrap_form s.form layout="floating" %}
+    <button type="submit" class="btn btn-primary btn-sm">
+      {% translate 'Save' %}
+    </button>
+    <button
+      class="btn btn-danger btn-sm"
+      hx-get="{% url 'modal-item-actions' s.item.id 'show-comment' %}?id={{comment.id}}"
+      hx-target="closest .card"
+      hx-swap="outerHTML"
+    >
+      {% translate 'Cancel' %}
+    </button>
+  </div>
+</form>
+{% endpartialdef edit-comment %}
+
+
 {%partialdef tab-comments %}
 <section>
   <div class="card mb-4">
@@ -60,24 +112,18 @@
     </div>
     <div class="card-body">
       <form
-        hx-post="{% url 'modal-item-actions' s.item.id 'comment' %}"
+        hx-post="{% url 'modal-item-actions' s.item.id 'create-comment' %}"
         hx-target="#inventory-modal-content"
       >
-        {% bootstrap_form s.comment_form layout="floating" %}
+        {% bootstrap_form s.form layout="floating" %}
         <button type="submit" class="btn btn-primary">
           Submit
         </button>
       </form>
     </div>
   </div>
-  {% for c in s.comments %}
-    <div class="card mb-4">
-      <div class="card-header d-flex justify-content-between">
-        <span>{{ c.created_at|date:"SHORT_DATE_FORMAT" }}</span>
-        <span>{{ c.author }}</span>
-      </div>
-      <div class="card-body">{{c.text}}</div>
-    </div>
+  {% for comment in s.comments %}
+    {% partial show-comment %}
   {% endfor %}
 </section>
 {% endpartialdef tab-comments %}

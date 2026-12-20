@@ -90,6 +90,10 @@ class Comment(BaseModel):
     def object_url(self):
         return generic_admin_object_url(self.entity, self.object_id)
 
+    def edited(self):
+        diff = self.changed_at - self.created_at
+        return diff.total_seconds() > 1
+
 
 class Photo(BaseModel):
     image = models.ImageField(
