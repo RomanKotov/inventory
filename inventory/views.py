@@ -41,6 +41,7 @@ def owner_page(request: HttpRequest, owner_id: int):
 
     related_items = (
         m.InventoryItem.active
+        .distinct()
         .select_related("location")
         .prefetch_related(
             Prefetch("tags", queryset=m.Tag.active.all())
@@ -53,12 +54,14 @@ def owner_page(request: HttpRequest, owner_id: int):
             **tags_query,
             **location_query
         )
+        .order_by("inventory_number", "id")
     )
     groups = (
         m.InventoryGroup.active.filter(owner_id=owner_id)
         .prefetch_related(
             Prefetch("inventoryitem_set", queryset=related_items),
         )
+        .order_by('owner_id', 'name')
     )
 
     template = "inventory/owner.html"
@@ -122,32 +125,43 @@ def table_item_actions(request: HttpRequest, action: str):
         "active_tags": m.Tag.active.all()
     }
     match (request.method, action):
+        case "GET", "show":
+            return render(
+                request,
+                base_template + "#table-row",
+                default_args
+            )
         case "GET", "edit":
             return render(
                 request,
                 base_template + "#table-row-edit",
-                default_args
-            )
-        case "DELETE", "cancel":
-            return render(
-                request,
-                base_template + "#table-row",
-                default_args
+                {**default_args, "form": f.ItemForm(instance=item)}
             )
         case "POST", "save":
-            changed_item = maybe_change_tags(
-                request, item, set(request.POST.getlist('tag'))
-            )
             changed_item = maybe_change_location(
-                request, changed_item, request.POST.get('location')
+                request, item, request.POST.get('location')
             )
+            changed_item = maybe_change_tags(
+                request, changed_item, set(request.POST.getlist('tag'))
+            )
+            form = f.ItemForm(request.POST, instance=changed_item)
+            if form.is_valid():
+                item = form.save()
+                LogEntry.objects.log_actions(
+                    user_id=request.user.id,
+                    queryset=[changed_item],
+                    action_flag=CHANGE,
+                )
+                redirect_url = reverse("table-item-actions", args=["show"])
+                return redirect(redirect_url + f"?item={changed_item.id}")
+
             return render(
                 request,
-                base_template + "#table-row",
-                {**default_args, "item": changed_item}
+                base_template + "#table-row-edit",
+                {**default_args, "item": changed_item, "form": form}
             )
         case _:
-            return HttpResponseNotAllowed(["GET", "DELETE", "POST"])
+            return HttpResponseNotAllowed(["GET", "POST"])
 
 
 def modal_item_actions(

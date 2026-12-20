@@ -55,7 +55,7 @@
   {% for tag in item.tags.all %}
     <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
   {% endfor %}
-  </br>
+  </br></br>
   <div class="d-flex justify-content-evenly">
     <button
       class="btn btn-primary btn-sm"
@@ -70,22 +70,22 @@
 
 
 {% partialdef table-row-edit %}
-<td class="d-none d-md-table-cell">{{item}}</td>
-<td class="d-none d-md-table-cell">{{item.inventory_number|default:""}}</td>
-<td class="d-none d-md-table-cell">{{item.serial_number|default:""}}</td>
-<td class="d-none d-md-table-cell">{{item.quantity}}</td>
-<td class="d-none d-md-table-cell">
-  <select id="location-{{item.id}}" class="form-select" name="location" aria-label="Location">
-    <option value="">Unknown</option>
-    {% for location in locations %}
-      <option value="{{location.id}}"
-        {% if location.id == item.location_id %}selected{% endif %}
-      >{{location}}</option>
-    {% endfor %}
-  </select>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
+  {% bootstrap_field form.name show_label=False %}
 </td>
-<td class="d-none d-md-table-cell">
-  <form>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
+  {% bootstrap_field form.inventory_number show_label=False %}
+</td>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
+  {% bootstrap_field form.serial_number show_label=False %}
+</td>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
+  {% bootstrap_field form.quantity show_label=False %}
+</td>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
+  {% bootstrap_field form.location show_label=False %}
+</td>
+<td class="d-none d-md-table-cell" data-item="{{item.id}}">
   {% for tag in active_tags %}
     <label
       class="form-check-label btn btn-{{tag.type}} m-1 btn-sm tag-selector"
@@ -101,7 +101,6 @@
       {{tag}}
     </label>
   {% endfor %}
-  </form>
 </td>
 <td class="d-none d-md-table-cell">
   <button
@@ -109,34 +108,25 @@
     hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
     hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
     hx-target="closest tr"
-    hx-include="previous form, #location-{{item.id}}"
+    hx-include="[data-item='{{item.id}}']"
   >
     <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
   </button>
   <button
     class="btn btn-danger btn-sm"
-    hx-delete="{% url 'table-item-actions' 'cancel' %}?item={{item.id}}"
+    hx-get="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
     hx-target="closest tr"
   >
     <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
   </button>
 </td>
 <td class="d-table-cell d-md-none">
-  <form>
-    <b>Title</b>: {{item}}</br>
-    <b>Location</b>:
-    <select class="form-select" name="location" aria-label="Location">
-      <option value="">Unknown</option>
-      {% for location in locations %}
-        <option value="{{location.id}}"
-          {% if location.id == item.location_id %}selected{% endif %}
-        >{{location}}</option>
-      {% endfor %}
-    </select>
-    <b>Inventory number</b>: {{item.inventory_number|default:""}}</br>
-    <b>Serial number</b>: {{item.serial_number|default:""}}</br>
-    <b>Quantity</b>: {{item.quantity}}</br>
-    <b>Tags</b>:
+  <form
+    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
+    hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
+    hx-target="closest tr"
+  >
+    {% bootstrap_form form layout='floating' %}
     {% for tag in active_tags %}
       <label
         class="form-check-label btn btn-{{tag.type}} m-1 btn-sm tag-selector"
@@ -154,17 +144,12 @@
     {% endfor %}
     </br></br>
     <div class="d-flex justify-content-evenly">
-      <button
-        class="btn btn-success btn-sm"
-        hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
-        hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
-        hx-target="closest tr"
-      >
+      <button class="btn btn-success btn-sm">
         <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
       </button>
       <button
         class="btn btn-danger btn-sm"
-        hx-delete="{% url 'table-item-actions' 'cancel' %}?item={{item.id}}"
+        hx-show="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
         hx-target="closest tr"
       >
         <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
