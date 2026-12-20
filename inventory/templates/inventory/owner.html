@@ -8,10 +8,10 @@
 {% partialdef table-row %}
 <td class="d-none d-md-table-cell">
   <a
-    href="{% url 'item-modal' group.owner_id group.id item.id %}"
+    href="{% url 'modal-item-actions' item.id 'show' %}"
     data-bs-toggle="modal"
     data-bs-target="#inventory-modal"
-    hx-get="{% url 'item-modal' group.owner_id group.id item.id %}"
+    hx-get="{% url 'modal-item-actions' item.id 'show' %}"
     hx-replace-url="{% querystring modalSelected=item.id currentModalTab=None %}"
     hx-target="#inventory-modal-content"
   >
@@ -30,7 +30,7 @@
 <td class="d-none d-md-table-cell">
   <button
     class="btn btn-primary btn-sm"
-    hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
+    hx-get="{% url 'table-item-actions' 'edit' %}?item={{item.id}}"
     hx-target="closest tr"
   >
     <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
@@ -38,10 +38,10 @@
 </td>
 <td class="d-table-cell d-md-none">
   <b>Title</b>: <a
-    href="{% url 'item-modal' group.owner_id group.id item.id %}"
+    href="{% url 'modal-item-actions' item.id 'show' %}"
     data-bs-toggle="modal"
     data-bs-target="#inventory-modal"
-    hx-get="{% url 'item-modal' group.owner_id group.id item.id %}"
+    hx-get="{% url 'modal-item-actions' item.id 'show' %}"
     hx-replace-url="{% querystring modalSelected=item.id currentModalTab=None %}"
     hx-target="#inventory-modal-content"
   >
@@ -59,7 +59,7 @@
   <div class="d-flex justify-content-evenly">
     <button
       class="btn btn-primary btn-sm"
-      hx-get="{% url 'edit-table-item' group.owner_id group.id item.id %}"
+      hx-get="{% url 'table-item-actions' 'edit' %}?item={{item.id}}"
       hx-target="closest tr"
     >
       <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
@@ -106,16 +106,16 @@
 <td class="d-none d-md-table-cell">
   <button
     class="d-none d-md-inline btn btn-success btn-sm"
-    hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
     hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
     hx-target="closest tr"
     hx-include="previous form, #location-{{item.id}}"
   >
-    <i class="bi bi-check-circle-fill" title="{% translate Cancel %}"></i>
+    <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
   </button>
   <button
     class="btn btn-danger btn-sm"
-    hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
+    hx-delete="{% url 'table-item-actions' 'cancel' %}?item={{item.id}}"
     hx-target="closest tr"
   >
     <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
@@ -156,7 +156,7 @@
     <div class="d-flex justify-content-evenly">
       <button
         class="btn btn-success btn-sm"
-        hx-post="{% url 'edit-table-item' owner.id group.id item.id %}"
+        hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
         hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
         hx-target="closest tr"
       >
@@ -164,7 +164,7 @@
       </button>
       <button
         class="btn btn-danger btn-sm"
-        hx-delete="{% url 'edit-table-item' owner.id group.id item.id %}"
+        hx-delete="{% url 'table-item-actions' 'cancel' %}?item={{item.id}}"
         hx-target="closest tr"
       >
         <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>

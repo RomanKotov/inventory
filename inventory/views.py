@@ -25,7 +25,6 @@ def owner_page(request: HttpRequest, owner_id: int):
     if selected_item:
         selected_item_context = fetch_selected_item_context(
             request,
-            owner_id,
             selected_item,
             active_tab=request.GET.get("currentModalTab", "about")
         )
@@ -82,31 +81,13 @@ def owner_page(request: HttpRequest, owner_id: int):
     )
 
 
-def item_modal(
-        request: HttpRequest, owner_id: int, group_id: int, item_id: int
-):
-    selected_item_data = fetch_selected_item_context(
-        request,
-        owner_id,
-        item_id
-    )
-    return render(
-        request,
-        "inventory/item.html",
-        {
-            "s": selected_item_data
-        }
-    )
-
-
 def fetch_selected_item_context(
         request: HttpRequest,
-        owner_id: int,
         item_id: int,
         active_tab: str = "about",
         comment_form: forms.BaseForm | None = None
 ):
-    item = get_item_or_404(owner_id, item_id)
+    item = get_item_or_404(item_id)
     tags = m.Tag.active.filter(inventoryitem=item)
     locations = (
         m.LocationHistory.active
@@ -130,21 +111,12 @@ def fetch_selected_item_context(
     }
 
 
-def edit_table_item(
-        request: HttpRequest, owner_id: int, group_id: int, item_id: int
-):
-    item = get_item_or_404(owner_id, item_id)
+def table_item_actions(request: HttpRequest, action: str):
+    item_id = request.GET.get("item", None)
+    item = get_item_or_404(item_id)
     base_template = "inventory/owner.html"
     default_args = {
         "item": item,
-        "owner": get_object_or_404(
-            m.InventoryOwner.active.all(),
-            id=owner_id
-        ),
-        "group": get_object_or_404(
-            m.InventoryGroup.active.all(),
-            id=group_id
-        ),
         "locations": m.Location.active.all(),
         "selected_tags": {t.id for t in item.tags.all()},
         "active_tags": m.Tag.active.all()
@@ -178,39 +150,40 @@ def edit_table_item(
             return HttpResponseNotAllowed(["GET", "DELETE", "POST"])
 
 
-def edit_modal_item(
+def modal_item_actions(
         request: HttpRequest,
-        owner_id: int,
         item_id: int,
         action: str
 ):
-    item = get_item_or_404(owner_id, item_id)
-    comment_form = f.CommentForm(request.POST or None)
-    if comment_form.is_valid():
-        comment = m.Comment.objects.create(
-            content_object=item,
-            text=comment_form.cleaned_data["comment"],
-            author=request.user
-        )
-        LogEntry.objects.log_actions(
-            user_id=request.user.id,
-            queryset=[item],
-            action_flag=CHANGE,
-            change_message=f"New comment: {comment}"
-        )
-        LogEntry.objects.log_actions(
-            user_id=request.user.id,
-            queryset=[comment],
-            action_flag=ADDITION,
-            change_message=f"New comment: {comment}"
-        )
-        comment_form = None
+    comment_form = None
+
+    if action != 'show':
+        item = get_item_or_404(item_id)
+        comment_form = f.CommentForm(request.POST or None)
+        if comment_form.is_valid():
+            comment = m.Comment.objects.create(
+                content_object=item,
+                text=comment_form.cleaned_data["comment"],
+                author=request.user
+            )
+            LogEntry.objects.log_actions(
+                user_id=request.user.id,
+                queryset=[item],
+                action_flag=CHANGE,
+                change_message=f"New comment: {comment}"
+            )
+            LogEntry.objects.log_actions(
+                user_id=request.user.id,
+                queryset=[comment],
+                action_flag=ADDITION,
+                change_message=f"New comment: {comment}"
+            )
+            comment_form = None
 
     active_tab = "comments"
 
     selected_item_data = fetch_selected_item_context(
         request,
-        owner_id,
         item_id,
         active_tab=active_tab,
         comment_form=comment_form
@@ -295,13 +268,10 @@ def maybe_change_location(
     return item
 
 
-def get_item_or_404(
-        owner_id: int, item_id: int
-) -> m.InventoryItem:
+def get_item_or_404(item_id: int) -> m.InventoryItem:
     return get_object_or_404(
         m.InventoryItem.active.all(),
         id=item_id,
         group__status=m.Status.ACTIVE,
-        group__owner_id=owner_id,
         group__owner__status=m.Status.ACTIVE
     )

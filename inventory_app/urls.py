@@ -34,19 +34,14 @@ urlpatterns = [
         name="owner-page"
     ),
     path(
-        f"{rp['owner']}/item/<int:owner_id>/<int:group_id>/<int:item_id>/",
-        v.edit_table_item,
-        name="edit-table-item"
+        f"{rp['owner']}/table-item/<str:action>",
+        v.table_item_actions,
+        name="table-item-actions"
     ),
     path(
-        f"{rp['owner']}/modal/<int:owner_id>/<int:item_id>/<str:action>",
-        v.edit_modal_item,
-        name="edit-modal-item"
-    ),
-    path(
-        f"{rp['owner']}/<int:owner_id>/<int:group_id>/<int:item_id>/",
-        v.item_modal,
-        name="item-modal"
+        f"{rp['owner']}/modal/<int:item_id>/<str:action>",
+        v.modal_item_actions,
+        name="modal-item-actions"
     ),
     path(
         f"{rp['accounts']}/login/",

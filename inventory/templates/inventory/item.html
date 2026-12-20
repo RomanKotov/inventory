@@ -60,7 +60,7 @@
     </div>
     <div class="card-body">
       <form
-        hx-post="{% url 'edit-modal-item' s.item.group.owner.id s.item.id 'comment' %}"
+        hx-post="{% url 'modal-item-actions' s.item.id 'comment' %}"
         hx-target="#inventory-modal-content"
       >
         {% bootstrap_form s.comment_form layout="floating" %}
