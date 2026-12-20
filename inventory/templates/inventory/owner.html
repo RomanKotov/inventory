@@ -7,6 +7,15 @@
 
 {% partialdef table-row %}
 <td class="d-none d-md-table-cell">
+  <button
+    class="btn btn-success btn-sm"
+    hx-get="{% url 'table-item-actions' 'copy' %}?item={{item.id}}&group={{item.group_id}}"
+    hx-target="closest tr"
+    hx-swap="after"
+    hx-confirm="Are you sure want to copy this item: '{{item.name}}'?"
+  >
+    <i class="bi bi-copy" title="{% translate "Copy" %}"></i>
+  </button>
   <a
     href="{% url 'modal-item-actions' item.id 'show' %}"
     data-bs-toggle="modal"
@@ -33,7 +42,7 @@
     hx-get="{% url 'table-item-actions' 'edit' %}?item={{item.id}}"
     hx-target="closest tr"
   >
-    <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+    <i class="bi bi-pencil-fill" title="{% translate "Edit" %}"></i>
   </button>
 </td>
 <td class="d-table-cell d-md-none">
@@ -62,11 +71,27 @@
       hx-get="{% url 'table-item-actions' 'edit' %}?item={{item.id}}"
       hx-target="closest tr"
     >
-      <i class="bi bi-pencil-fill" title="{% translate Edit %}"></i>
+      <i class="bi bi-pencil-fill" title="{% translate "Edit" %}"></i>
+    </button>
+    <button
+      class="btn btn-success btn-sm"
+      hx-get="{% url 'table-item-actions' 'copy' %}?item={{item.id}}&group={{item.group_id}}"
+      hx-target="closest tr"
+      hx-swap="after"
+      hx-confirm="Are you sure want to copy this item: '{{item.name}}'?"
+    >
+      <i class="bi bi-copy" title="{% translate "Copy" %}"></i>
     </button>
   </div>
 </td>
 {% endpartialdef %}
+
+
+{% partialdef table-row-new %}
+<tr>
+  {% partial table-row-edit %}
+</tr>
+{% endpartialdef table-row-new %}
 
 
 {% partialdef table-row-edit %}
@@ -96,7 +121,7 @@
         type="checkbox"
         name="tag"
         value="{{tag.id}}"
-        {% if tag.id in selected_tags %}checked{% endif %}
+        {% if tag.id|stringformat:"s" in selected_tags %}checked{% endif %}
       >
       {{tag}}
     </label>
@@ -105,7 +130,7 @@
 <td class="d-none d-md-table-cell">
   <button
     class="d-none d-md-inline btn btn-success btn-sm"
-    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
+    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}&group={{group.id}}"
     hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
     hx-target="closest tr"
     hx-include="[data-item='{{item.id}}']"
@@ -114,7 +139,12 @@
   </button>
   <button
     class="btn btn-danger btn-sm"
-    hx-get="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
+    {% if item %}
+      hx-get="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
+    {% else %}
+      hx-delete="{% url 'table-item-actions' 'cancel' %}"
+      hx-swap="delete"
+    {% endif %}
     hx-target="closest tr"
   >
     <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
@@ -122,7 +152,7 @@
 </td>
 <td class="d-table-cell d-md-none">
   <form
-    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}"
+    hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}&group={{group.id}}"
     hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
     hx-target="closest tr"
   >
@@ -137,7 +167,7 @@
           type="checkbox"
           name="tag"
           value="{{tag.id}}"
-          {% if tag.id in selected_tags %}checked{% endif %}
+          {% if tag.id|stringformat:"s" in selected_tags %}checked{% endif %}
         >
         {{tag}}
       </label>
@@ -149,7 +179,12 @@
       </button>
       <button
         class="btn btn-danger btn-sm"
-        hx-show="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
+        {% if item %}
+          hx-get="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
+        {% else %}
+          hx-delete="{% url 'table-item-actions' 'cancel' %}"
+          hx-swap="delete"
+        {% endif %}
         hx-target="closest tr"
       >
         <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
@@ -188,6 +223,17 @@
           {% endfor %}
         </tbody>
       </table>
+      <div class="d-flex flex-row-reverse">
+        <button
+          class="btn btn-primary btn-sm"
+          hx-get="{% url 'table-item-actions' 'new' %}?group={{group.id}}"
+          hx-target="previous tbody"
+          hx-swap="append"
+          hx-confirm="Do you want to add an item to '{{group}}'?"
+        >
+          {% translate 'New' %}
+        </button>
+      </div>
     </div>
     {% endif %}
   {% endfor %}

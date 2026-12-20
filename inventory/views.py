@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.admin.models import LogEntry, CHANGE, ADDITION, DELETION
 from django.db.models import Prefetch, Q
-from django.http import HttpRequest, HttpResponseNotAllowed
+from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import render, get_object_or_404, redirect, reverse
 import inventory.models as m
 import inventory.forms as f
@@ -116,28 +116,62 @@ def fetch_selected_item_context(
 
 def table_item_actions(request: HttpRequest, action: str):
     item_id = request.GET.get("item", None)
-    item = get_item_or_404(item_id)
     base_template = "inventory/owner.html"
-    default_args = {
-        "item": item,
-        "locations": m.Location.active.all(),
-        "selected_tags": {t.id for t in item.tags.all()},
-        "active_tags": m.Tag.active.all()
-    }
     match (request.method, action):
         case "GET", "show":
             return render(
                 request,
                 base_template + "#table-row",
-                default_args
+                table_item_context(item_id)
             )
+
+        case "GET", "copy":
+            item = get_item_or_404(item_id)
+            group = get_object_or_404(
+                m.InventoryGroup.active,
+                pk=request.GET.get("group")
+            )
+            item_context = basic_table_item_context(
+                [t.id for t in item.tags.all()]
+            )
+            return render(
+                request,
+                base_template + "#table-row-new",
+                {
+                    **item_context,
+                    "group": group,
+                    "form": f.ItemForm(instance=item)
+                }
+            )
+
+        case "GET", "new":
+            group = get_object_or_404(
+                m.InventoryGroup.active,
+                pk=request.GET.get("group")
+            )
+            return render(
+                request,
+                base_template + "#table-row-new",
+                {
+                    "group": group,
+                    "active_tags": m.Tag.active.all(),
+                    "form": f.ItemForm()
+                }
+            )
+
         case "GET", "edit":
+            item_context = table_item_context(item_id)
             return render(
                 request,
                 base_template + "#table-row-edit",
-                {**default_args, "form": f.ItemForm(instance=item)}
+                {
+                    **item_context,
+                    "form": f.ItemForm(instance=item_context["item"])
+                }
             )
-        case "POST", "save":
+
+        case "POST", "save" if item_id:
+            item = get_item_or_404(item_id)
             changed_item = maybe_change_location(
                 request, item, request.POST.get('location')
             )
@@ -158,10 +192,68 @@ def table_item_actions(request: HttpRequest, action: str):
             return render(
                 request,
                 base_template + "#table-row-edit",
-                {**default_args, "item": changed_item, "form": form}
+                table_item_context(item_id, {"form": form})
             )
+
+        case "POST", "save":
+            form = f.ItemForm(request.POST)
+            group = get_object_or_404(
+                m.InventoryGroup.active,
+                pk=request.GET.get("group")
+            )
+            if form.is_valid():
+                form.instance.group = group
+                item = form.save()
+                LogEntry.objects.log_actions(
+                    user_id=request.user.id,
+                    queryset=[item],
+                    action_flag=ADDITION,
+                )
+                changed_item = maybe_change_tags(
+                    request, item, set(request.POST.getlist('tag'))
+                )
+                redirect_url = reverse("table-item-actions", args=["show"])
+                return redirect(redirect_url + f"?item={item.id}")
+
+            return render(
+                request,
+                base_template + "#table-row-edit",
+                {
+                    **basic_table_item_context(
+                        set(request.POST.getlist('tag', []))
+                    ),
+                    "group": group,
+                    "form": form,
+                }
+            )
+
+        case "DELETE", "cancel":
+            return HttpResponse()
+
         case _:
-            return HttpResponseNotAllowed(["GET", "POST"])
+            return HttpResponseNotAllowed(["GET", "POST", "DELETE"])
+
+
+def table_item_context(item_id: str, extra: dict = None) -> dict:
+    if not extra:
+        extra = {}
+
+    item = get_item_or_404(item_id)
+    return {
+        **basic_table_item_context(
+            [t.id for t in item.tags.all()]
+        ),
+        "item": item,
+        **extra
+    }
+
+
+def basic_table_item_context(selected_tags: list[str]) -> dict:
+    return {
+        "locations": m.Location.active.all(),
+        "selected_tags": {str(x) for x in selected_tags},
+        "active_tags": m.Tag.active.all(),
+    }
 
 
 def modal_item_actions(
