@@ -7,15 +7,6 @@
 
 {% partialdef table-row %}
 <td class="d-none d-md-table-cell">
-  <button
-    class="btn btn-success btn-sm"
-    hx-get="{% url 'table-item-actions' 'copy' %}?item={{item.id}}&group={{item.group_id}}"
-    hx-target="closest tr"
-    hx-swap="after"
-    hx-confirm="Are you sure want to copy this item: '{{item.name}}'?"
-  >
-    <i class="bi bi-copy" title="{% translate "Copy" %}"></i>
-  </button>
   <a
     href="{% url 'modal-item-actions' item.id 'show' %}"
     data-bs-toggle="modal"
@@ -44,6 +35,15 @@
   >
     <i class="bi bi-pencil-fill" title="{% translate "Edit" %}"></i>
   </button>
+  <button
+    class="btn btn-success btn-sm"
+    hx-get="{% url 'table-item-actions' 'copy' %}?item={{item.id}}&group={{item.group_id}}"
+    hx-target="closest tr"
+    hx-swap="after"
+    hx-confirm="Are you sure want to copy this item: '{{item.name}}'?"
+  >
+    <i class="bi bi-copy" title="{% translate "Copy" %}"></i>
+  </button>
 </td>
 <td class="d-table-cell d-md-none">
   <b>Title</b>: <a
@@ -64,8 +64,8 @@
   {% for tag in item.tags.all %}
     <span class="badge text-bg-{{tag.type}}">{{tag}}</span>
   {% endfor %}
-  </br></br>
-  <div class="d-flex justify-content-evenly">
+  </br>
+  <div class="d-flex justify-content-center mt-1">
     <button
       class="btn btn-primary btn-sm"
       hx-get="{% url 'table-item-actions' 'edit' %}?item={{item.id}}"
@@ -74,7 +74,7 @@
       <i class="bi bi-pencil-fill" title="{% translate "Edit" %}"></i>
     </button>
     <button
-      class="btn btn-success btn-sm"
+      class="btn btn-success btn-sm ms-1"
       hx-get="{% url 'table-item-actions' 'copy' %}?item={{item.id}}&group={{item.group_id}}"
       hx-target="closest tr"
       hx-swap="after"
@@ -129,13 +129,13 @@
 </td>
 <td class="d-none d-md-table-cell">
   <button
-    class="d-none d-md-inline btn btn-success btn-sm"
+    class="btn btn-success btn-sm"
     hx-post="{% url 'table-item-actions' 'save' %}?item={{item.id}}&group={{group.id}}"
     hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'
     hx-target="closest tr"
     hx-include="[data-item='{{item.id}}']"
   >
-    <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
+    <i class="bi bi-check-circle-fill" title={% translate "Ok" %}></i>
   </button>
   <button
     class="btn btn-danger btn-sm"
@@ -147,7 +147,7 @@
     {% endif %}
     hx-target="closest tr"
   >
-    <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
+    <i class="bi bi-x-circle-fill" title="{% translate "Cancel" %}"></i>
   </button>
 </td>
 <td class="d-table-cell d-md-none">
@@ -172,13 +172,13 @@
         {{tag}}
       </label>
     {% endfor %}
-    </br></br>
-    <div class="d-flex justify-content-evenly">
+    </br>
+    <div class="d-flex justify-content-center mt-1">
       <button class="btn btn-success btn-sm">
-        <i class="bi bi-check-circle-fill" title="{% translate Ok %}"></i>
+        <i class="bi bi-check-circle-fill" title="{% translate "Ok" %}"></i>
       </button>
       <button
-        class="btn btn-danger btn-sm"
+        class="btn btn-danger btn-sm ms-1"
         {% if item %}
           hx-get="{% url 'table-item-actions' 'show' %}?item={{item.id}}"
         {% else %}
@@ -187,7 +187,7 @@
         {% endif %}
         hx-target="closest tr"
       >
-        <i class="bi bi-x-circle-fill" title="{% translate Cancel %}"></i>
+        <i class="bi bi-x-circle-fill" title="{% translate "Cancel" %}"></i>
       </button>
     </div>
   </form>
@@ -211,7 +211,7 @@
             <th class="d-none d-md-table-cell">quantity</th>
             <th class="d-none d-md-table-cell">location</th>
             <th class="d-none d-md-table-cell">tags</th>
-            <th class="d-none d-md-table-cell" style="width: 1px"></th>
+            <th class="d-none d-md-table-cell" style="width: 86px"></th>
             <th class="d-table-cell d-md-none">data</th>
           </tr>
         </thead>
@@ -231,7 +231,7 @@
           hx-swap="append"
           hx-confirm="Do you want to add an item to '{{group}}'?"
         >
-          {% translate 'New' %}
+          {% translate "New" %}
         </button>
       </div>
     </div>
