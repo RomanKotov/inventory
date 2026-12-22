@@ -34,7 +34,7 @@ urlpatterns = [
         name="owner-page"
     ),
     path(
-        f"{rp['owner']}/table-item/<str:action>",
+        f"{rp['owner']}/table/<int:group_id>/<int:item_id>/<str:action>",
         v.table_item_actions,
         name="table-item-actions"
     ),

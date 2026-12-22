@@ -114,8 +114,13 @@ def fetch_selected_item_context(
     }
 
 
-def table_item_actions(request: HttpRequest, action: str):
-    item_id = request.GET.get("item", None)
+def table_item_actions(
+        request: HttpRequest,
+        group_id: int,
+        item_id: int,
+        action: str
+):
+    group = get_object_or_404(m.InventoryGroup.active, pk=group_id)
     base_template = "inventory/owner.html"
     match (request.method, action):
         case "GET", "show":
@@ -127,10 +132,6 @@ def table_item_actions(request: HttpRequest, action: str):
 
         case "GET", "copy":
             item = get_item_or_404(item_id)
-            group = get_object_or_404(
-                m.InventoryGroup.active,
-                pk=request.GET.get("group")
-            )
             item_context = basic_table_item_context(
                 [t.id for t in item.tags.all()]
             )
@@ -139,20 +140,18 @@ def table_item_actions(request: HttpRequest, action: str):
                 base_template + "#table-row-new",
                 {
                     **item_context,
+                    "item": {"id": 0},
                     "group": group,
                     "form": f.ItemForm(instance=item)
                 }
             )
 
         case "GET", "new":
-            group = get_object_or_404(
-                m.InventoryGroup.active,
-                pk=request.GET.get("group")
-            )
             return render(
                 request,
                 base_template + "#table-row-new",
                 {
+                    "item": {"id": 0},
                     "group": group,
                     "active_tags": m.Tag.active.all(),
                     "form": f.ItemForm()
@@ -170,7 +169,7 @@ def table_item_actions(request: HttpRequest, action: str):
                 }
             )
 
-        case "POST", "save" if item_id:
+        case "POST", "save" if item_id > 0:
             item = get_item_or_404(item_id)
             changed_item = maybe_change_location(
                 request, item, request.POST.get('location')
@@ -186,8 +185,12 @@ def table_item_actions(request: HttpRequest, action: str):
                     queryset=[changed_item],
                     action_flag=CHANGE,
                 )
-                redirect_url = reverse("table-item-actions", args=["show"])
-                return redirect(redirect_url + f"?item={changed_item.id}")
+                return redirect(
+                    reverse(
+                        "table-item-actions",
+                        args=[group.id, item.id, "show"]
+                    )
+                )
 
             return render(
                 request,
@@ -197,10 +200,6 @@ def table_item_actions(request: HttpRequest, action: str):
 
         case "POST", "save":
             form = f.ItemForm(request.POST)
-            group = get_object_or_404(
-                m.InventoryGroup.active,
-                pk=request.GET.get("group")
-            )
             if form.is_valid():
                 form.instance.group = group
                 item = form.save()
@@ -212,8 +211,12 @@ def table_item_actions(request: HttpRequest, action: str):
                 changed_item = maybe_change_tags(
                     request, item, set(request.POST.getlist('tag'))
                 )
-                redirect_url = reverse("table-item-actions", args=["show"])
-                return redirect(redirect_url + f"?item={item.id}")
+                return redirect(
+                    reverse(
+                        "table-item-actions",
+                        args=[group.id, item.id, "show"]
+                    )
+                )
 
             return render(
                 request,
@@ -222,6 +225,7 @@ def table_item_actions(request: HttpRequest, action: str):
                     **basic_table_item_context(
                         set(request.POST.getlist('tag', []))
                     ),
+                    "item": {"id": 0},
                     "group": group,
                     "form": form,
                 }
@@ -243,6 +247,7 @@ def table_item_context(item_id: str, extra: dict = None) -> dict:
         **basic_table_item_context(
             [t.id for t in item.tags.all()]
         ),
+        "group": item.group,
         "item": item,
         **extra
     }
